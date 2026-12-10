@@ -88,3 +88,35 @@ test('camera preserves a zoom anchor and fits the entire field at minimum zoom',
   assert.ok(corner.x <= 0 && corner.y <= 0);
   assert.ok(opposite.x >= FIELD_SIZE && opposite.y >= FIELD_SIZE);
 });
+
+test('a cutting cycle reports its tool at the animation close and records the previous pose', () => {
+  const game = new Game();
+  const tool = game.tools[0];
+  const x = tool.x;
+  const angle = tool.angle;
+  tool.clock = EQUIPMENT[0].interval - 0.016;
+  const cuts = [];
+  game.step(1 / 30, (col, row, source) => cuts.push({ col, row, source, phase: source.phase }));
+  assert.ok(cuts.length > 0);
+  for (const cut of cuts) {
+    assert.equal(cut.source, tool);
+    assert.ok(cut.phase < 0.1);
+  }
+  assert.equal(tool.previousX, x);
+  assert.equal(tool.previousAngle, angle);
+});
+
+test('eased zoom combines rapid input and keeps the pointer anchored', () => {
+  const camera = new Camera(1024, 1024);
+  camera.resize(640, 400);
+  const anchor = camera.world(120, 130);
+  camera.easeZoom(0.8, 120, 130);
+  camera.easeZoom(0.8, 120, 130);
+  camera.update(0.05);
+  assert.ok(camera.zoom < 13 && camera.zoom > 13 * 0.64);
+  camera.update(0.2);
+  const final = camera.world(120, 130);
+  assert.ok(Math.abs(camera.zoom - 13 * 0.64) < 1e-10);
+  assert.ok(Math.abs(final.x - anchor.x) < 1e-10);
+  assert.ok(Math.abs(final.y - anchor.y) < 1e-10);
+});

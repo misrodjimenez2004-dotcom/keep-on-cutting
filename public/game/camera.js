@@ -7,6 +7,8 @@ export class Camera {
   width = 1;
   height = 1;
   zoom = DEFAULT_ZOOM;
+  motion = null;
+  reduced = false;
 
   constructor(x, y) {
     this.x = x;
@@ -18,6 +20,7 @@ export class Camera {
   }
 
   resize(width, height) {
+    this.motion = null;
     this.width = Math.max(1, width);
     this.height = Math.max(1, height);
     this.zoom = clamp(this.zoom, this.minZoom, MAX_ZOOM);
@@ -36,10 +39,56 @@ export class Camera {
   }
 
   zoomAt(factor, x = this.width / 2, y = this.height / 2, anchor = this.world(x, y)) {
+    this.motion = null;
     this.zoom = clamp(this.zoom * factor, this.minZoom, MAX_ZOOM);
     this.x = anchor.x - (x - this.width / 2) / this.zoom;
     this.y = anchor.y - (y - this.height / 2) / this.zoom;
     this.bound();
+  }
+
+  easeZoom(factor, x = this.width / 2, y = this.height / 2) {
+    if (this.reduced) {
+      this.zoomAt(factor, x, y);
+      return;
+    }
+    const pending = this.motion?.anchor ? this.motion.endZoom : this.zoom;
+    this.motion = {
+      x, y, anchor: this.world(x, y), startZoom: this.zoom,
+      endZoom: clamp(pending * factor, this.minZoom, MAX_ZOOM), time: 0, duration: 0.15
+    };
+  }
+
+  center(x, y) {
+    if (this.reduced) {
+      this.motion = null;
+      this.x = x;
+      this.y = y;
+      this.zoom = DEFAULT_ZOOM;
+      this.bound();
+      return;
+    }
+    this.motion = {
+      x, y, startX: this.x, startY: this.y, startZoom: this.zoom,
+      endZoom: DEFAULT_ZOOM, time: 0, duration: 0.34
+    };
+  }
+
+  update(dt) {
+    const motion = this.motion;
+    if (!motion) return;
+    motion.time += dt;
+    const t = Math.min(1, motion.time / motion.duration);
+    const progress = 1 - (1 - t) ** 3;
+    this.zoom = motion.startZoom * (motion.endZoom / motion.startZoom) ** progress;
+    if (motion.anchor) {
+      this.x = motion.anchor.x - (motion.x - this.width / 2) / this.zoom;
+      this.y = motion.anchor.y - (motion.y - this.height / 2) / this.zoom;
+    } else {
+      this.x = motion.startX + (motion.x - motion.startX) * progress;
+      this.y = motion.startY + (motion.y - motion.startY) * progress;
+    }
+    this.bound();
+    if (t === 1) this.motion = null;
   }
 }
 
@@ -58,6 +107,7 @@ export function bindCamera(canvas, camera, game, onDrop) {
 
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
+    camera.motion = null;
     const point = local(event);
     points.set(event.pointerId, point);
     canvas.setPointerCapture(event.pointerId);
@@ -112,18 +162,19 @@ export function bindCamera(canvas, camera, game, onDrop) {
     event.preventDefault();
     const point = local(event);
     const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? camera.height : 1;
-    camera.zoomAt(Math.exp(clamp(-event.deltaY * multiplier * 0.0016, -1, 1)), point.x, point.y);
+    camera.easeZoom(Math.exp(clamp(-event.deltaY * multiplier * 0.0016, -1, 1)), point.x, point.y);
   }, { passive: false });
 
   canvas.addEventListener('keydown', event => {
     const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const direction = directions[event.key];
     if (direction) {
+      camera.motion = null;
       camera.x += direction[0] * 45 / camera.zoom;
       camera.y += direction[1] * 45 / camera.zoom;
       camera.bound();
-    } else if (event.key === '+' || event.key === '=') camera.zoomAt(1.35);
-    else if (event.key === '-') camera.zoomAt(1 / 1.35);
+    } else if (event.key === '+' || event.key === '=') camera.easeZoom(1.35);
+    else if (event.key === '-') camera.easeZoom(1 / 1.35);
     else return;
     event.preventDefault();
   });

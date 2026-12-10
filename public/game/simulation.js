@@ -1,5 +1,7 @@
 import { Field, FIELD_SIZE, clamp } from './field.js';
 
+export const SIMULATION_STEP = 1 / 30;
+
 export const EQUIPMENT = [
   { name: 'Scissors', price: 12, scale: 1.11, speed: 1.55, radius: 0.8, interval: 0.60, turn: 5, stride: 5, color: '#e57b56' },
   { name: 'Garden Shears', price: 64, scale: 1.12, speed: 2.3, radius: 1.35, interval: 0.52, turn: 3, stride: 9, color: '#f2c66b' },
@@ -26,7 +28,11 @@ export class Game {
 
   spawn(type, x, y, angle = Math.random() * TAU) {
     const id = this.tools.length;
-    const tool = { type, x, y, angle, id, clock: Math.random() * EQUIPMENT[type].interval, phase: 0, target: null, misses: 0, travel: 0 };
+    const phase = Math.random();
+    const tool = {
+      type, x, y, angle, id, previousX: x, previousY: y, previousAngle: angle,
+      clock: phase * EQUIPMENT[type].interval, phase, target: null, misses: 0, travel: 0
+    };
     this.tools.push(tool);
     this.counts[type]++;
     return tool;
@@ -45,6 +51,8 @@ export class Game {
   reposition(tool, x, y) {
     tool.x = clamp(x, 0.5, FIELD_SIZE - 0.5);
     tool.y = clamp(y, 0.5, FIELD_SIZE - 0.5);
+    tool.previousX = tool.x;
+    tool.previousY = tool.y;
     tool.target = null;
     tool.misses = 0;
     tool.travel = 0;
@@ -55,7 +63,10 @@ export class Game {
     for (const tool of this.tools) {
       if (tool === this.dragged) continue;
       const config = EQUIPMENT[tool.type];
-      tool.phase = (tool.phase + dt / config.interval) % 1;
+      tool.previousX = tool.x;
+      tool.previousY = tool.y;
+      tool.previousAngle = tool.angle;
+      tool.phase = ((tool.clock + dt) / config.interval) % 1;
       tool.travel -= dt * config.speed;
       const target = tool.target;
       const dx = target ? target.x - tool.x : 0;
@@ -124,7 +135,7 @@ export class Game {
           : dx * dx + dy * dy <= radius * radius;
         if (inside && this.field.cut(col, row)) {
           count++;
-          onCut(col, row);
+          onCut(col, row, tool);
         }
       }
     }

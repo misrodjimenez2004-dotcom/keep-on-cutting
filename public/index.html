@@ -3,39 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1d2519">
+  <meta name="theme-color" content="#142219">
   <title>Keep on Cutting</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./game/main.js"></script>
 </head>
 <body>
-  <header class="top">
-    <div class="brand"><span class="brand-icon" aria-hidden="true">✂&#xfe0e;</span><h1>Keep on <strong>Cutting</strong></h1></div>
-    <div class="top-actions">
-      <div class="wallet"><span aria-hidden="true">●</span><output id="money" aria-label="Money">$0</output></div>
-      <button id="settings" class="square" aria-label="Settings" title="Settings">⚙&#xfe0e;</button>
-    </div>
-  </header>
-  <main>
+  <main id="game" inert>
     <section class="viewport" aria-label="Grass field">
       <canvas id="field" aria-label="Grass field. Arrow keys pan. Plus and minus zoom." tabindex="0"></canvas>
-      <div class="field-label"><span></span> THE FIELD</div>
+      <div class="field-brand"><span class="field-mark" aria-hidden="true">✂&#xfe0e;</span> Keep on <strong>Cutting</strong></div>
+      <button id="settings" class="square field-settings" aria-label="Settings" title="Settings"><span class="gear" aria-hidden="true"></span></button>
       <div class="camera-ui">
         <div class="zoom">
           <button id="out" aria-label="Zoom out">−</button>
-          <output id="zoom">100%</output>
+          <output id="zoom" aria-label="Camera zoom">100%</output>
           <button id="in" aria-label="Zoom in">+</button>
         </div>
-        <button id="home" class="square locate" aria-label="Center on starter scissors" title="Center on starter scissors">⌖</button>
+        <button id="home" class="square" aria-label="Center on starter scissors" title="Center on starter scissors">⌖</button>
       </div>
-      <p class="hint"><span class="desktop-hint">Drag to pan · Scroll to zoom · Drag a tool to move it</span><span class="touch-hint">Drag to pan · Pinch to zoom · Drag a tool to move it</span></p>
+      <p class="hint"><span class="desktop-hint">Drag to pan · Scroll to zoom · Drag tools to move</span><span class="touch-hint">Drag to pan · Pinch to zoom · Drag tools to move</span></p>
     </section>
     <aside class="shop" aria-labelledby="shop-title">
-      <div class="shop-head"><div><p class="eyebrow">THE TOOL SHED</p><h2 id="shop-title">Equipment</h2></div><span id="total" class="total"></span></div>
-      <div id="stock" class="stock"></div>
-      <div class="shop-foot"><span></span><output id="status" aria-live="polite">Progress saves on this device</output></div>
+      <header class="shop-head">
+        <div class="wallet"><span class="coin" aria-hidden="true"></span><output id="money" aria-label="Money">$0</output></div>
+        <div class="shop-heading"><h2 id="shop-title">Equipment</h2><span id="total" class="total"></span></div>
+      </header>
+      <div id="stock" class="stock" tabindex="0" aria-label="Equipment for sale"></div>
+      <div class="shop-foot"><span aria-hidden="true"></span><output id="status" aria-live="polite">Progress saves on this device</output></div>
     </aside>
   </main>
+  <section id="menu" class="scene menu" aria-labelledby="title" inert>
+    <canvas id="meadow" aria-hidden="true"></canvas>
+    <div class="menu-content">
+      <h1 id="title"><span class="sr-only">KEEP ON CUTTING</span><canvas id="logo" width="164" height="62" aria-hidden="true"></canvas></h1>
+      <button id="play" class="play-button"><span>PLAY</span><i aria-hidden="true"></i></button>
+    </div>
+  </section>
+  <section id="intro" class="scene intro" aria-label="Studio introduction">
+    <div><p>Made by</p><p class="studio">Tirannical Games</p></div>
+  </section>
+  <section id="rotate" class="scene rotate" aria-label="Landscape required" hidden>
+    <div class="rotate-card">
+      <div class="rotate-art" aria-hidden="true"><div class="phone"><span></span></div><span class="rotate-arrow">↻</span></div>
+      <h2>Rotate your device</h2>
+      <p>Turn to landscape to play<br>Keep on Cutting.</p>
+    </div>
+  </section>
   <dialog id="preferences">
     <form method="dialog">
       <div class="dialog-head"><h2>Settings</h2><button class="square" aria-label="Close settings">×</button></div>
